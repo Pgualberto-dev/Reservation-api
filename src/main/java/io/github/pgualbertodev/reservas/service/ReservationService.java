@@ -1,4 +1,5 @@
 package io.github.pgualbertodev.reservas.service;
+import io.github.pgualbertodev.reservas.domain.model.Equipment;
 import io.github.pgualbertodev.reservas.domain.model.Reservation;
 import io.github.pgualbertodev.reservas.domain.model.ReservationStatus;
 import io.github.pgualbertodev.reservas.domain.model.Room;
@@ -8,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -17,7 +20,7 @@ public class ReservationService {
     private final RoomService roomService;
     private final EquipmentService equipmentService;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Reservation createReservation(Reservation reservation) {
         LocalDateTime now = LocalDateTime.now();
         if (reservation.getStartTime() == null||reservation.getEndTime() == null) {
@@ -31,6 +34,12 @@ public class ReservationService {
         }
         if (reservation.getRoom() == null) {
             throw new IllegalArgumentException("Room is required");
+        }
+        if (reservation.getEquipments() != null && !reservation.getEquipments().isEmpty()) {
+            Set<Equipment> validEquipments = reservation.getEquipments().stream()
+                    .map(eq -> equipmentService.findById(eq.getId()))
+                    .collect(Collectors.toSet());
+            reservation.setEquipments(validEquipments);
         }
         Room room = roomService.findById(reservation.getRoom().getId());
         if (reservation.getAttendeesCount() <= 0 || reservation.getAttendeesCount() > room.getCapacity()) {
